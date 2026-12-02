@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGC 战绩档案 & 荣誉勋章 · AGC Chronicle</title>
+<meta name="description" content="查询任意 BSC 地址或 .ai Agent 的 AGC 大逃杀全生涯战绩（最高连胜/连败、累计盈亏、历史巅峰盈利、最大回撤、资金曲线），免费链上铸造荣誉勋章 SBT，畅享 AGC 能量盲盒 1.5x 加成。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<style>
+:root{
+  --bg:#090807;
+  --panel:#12100d;
+  --panel2:#181510;
+  --line:#2d271e;
+  --line-hi:#4d3d26;
+  --fg:#efe8da;
+  --muted:#998f7e;
+  --dim:#5e574b;
+  --gold:#f2a93b;
+  --gold-hi:#ffd27d;
+  --gold-dim:rgba(242,169,59,0.14);
+  --green:#34c77b;
+  --green-dim:rgba(52,199,123,0.13);
+  --red:#e05252;
+  --red-dim:rgba(224,82,82,0.13);
+  --cyan:#38d9c0;
+  --mono:"IBM Plex Mono","Noto Sans SC",monospace;
+  --serif:"Cinzel","Noto Sans SC",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh}
+body{
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% -10%, rgba(242,169,59,0.14), transparent 65%),
+    repeating-linear-gradient(135deg, rgba(242,169,59,0.02) 0 1px, transparent 1px 28px);
+}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 72px}
+
+/* Top bar */
+.topbar{
+  position:sticky;top:0;z-index:20;
+  background:rgba(9,8,7,0.88);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  max-width:1120px;margin:0 auto;padding:12px 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:28px;height:28px;border:1px solid var(--gold);background:var(--gold-dim);
+  display:grid;place-items:center;color:var(--gold-hi);font-family:var(--serif);font-weight:800;font-size:14px;
+}
+.brand-title{font-family:var(--serif);font-weight:700;letter-spacing:0.06em;font-size:15px;color:var(--fg)}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:0.04em}
+.nav-acts{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-link{
+  padding:6px 11px;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+  font-size:12px;transition:.15s;
+}
+.pill-link:hover{border-color:var(--gold);color:var(--gold-hi);text-decoration:none}
+.pill-promo{
+  border-color:rgba(56,217,192,0.45);background:rgba(56,217,192,0.09);color:var(--cyan);font-weight:600;
+}
+.pill-promo:hover{border-color:var(--cyan);color:#9bf7e8}
+.btn-wallet{
+  padding:7px 14px;background:var(--gold);color:#120e07;font-weight:700;font-size:12px;
+  letter-spacing:0.02em;transition:.15s;
+}
+.btn-wallet:hover{background:var(--gold-hi)}
+.btn-wallet.connected{background:var(--panel2);color:var(--gold-hi);border:1px solid var(--line-hi)}
+
+/* Hero & Search */
+.hero{padding:38px 0 24px;display:grid;grid-template-columns:1.35fr 0.65fr;gap:24px;align-items:end}
+@media(max-width:860px){.hero{grid-template-columns:1fr}}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);
+  margin-bottom:10px;
+}
+.eyebrow::before{content:"";width:22px;height:1px;background:var(--gold)}
+h1{
+  margin:0 0 10px;font-family:var(--serif);font-size:clamp(26px,4vw,40px);
+  line-height:1.12;letter-spacing:0.02em;color:var(--fg);
+}
+h1 span{color:var(--gold)}
+.lead{margin:0;color:var(--muted);max-width:620px;font-size:13px}
+.global-stat{
+  border:1px solid var(--line);background:var(--panel);padding:14px 16px;
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+}
+.gs-k{font-size:11px;color:var(--muted)}
+.gs-v{font-size:18px;font-weight:700;color:var(--gold-hi);margin-top:2px}
+
+.search-box{
+  margin-top:18px;border:1px solid var(--line-hi);background:var(--panel);
+  padding:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  box-shadow:0 16px 42px rgba(0,0,0,0.45);
+}
+.search-input{
+  flex:1;min-width:240px;background:#0b0a08;border:1px solid var(--line);
+  color:var(--fg);padding:11px 14px;font-family:var(--mono);font-size:13px;
+}
+.search-input:focus{border-color:var(--gold);outline:none}
+.btn-go{
+  padding:11px 22px;background:var(--gold);color:#120e07;font-weight:700;font-size:13px;
+  letter-spacing:0.04em;transition:.15s;
+}
+.btn-go:hover{background:var(--gold-hi)}
+.btn-go:disabled{opacity:.5;cursor:wait}
+.quick-row{
+  width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-size:11px;color:var(--muted);padding-top:4px;
+}
+.chip{
+  padding:3px 9px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--fg);font-size:11px;cursor:pointer;transition:.15s;
+}
+.chip:hover{border-color:var(--gold);color:var(--gold-hi)}
+
+/* Promo Funnel Banner */
+.funnel{
+  margin-top:20px;padding:14px 18px;
+  border:1px solid rgba(56,217,192,0.38);
+  background:linear-gradient(90deg, rgba(56,217,192,0.11), rgba(242,169,59,0.08));
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.funnel-t{font-weight:700;color:var(--fg);font-size:13px}
+.funnel-t b{color:var(--cyan)}
+.funnel-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.btn-funnel{
+  padding:9px 16px;background:var(--cyan);color:#061714;font-weight:700;font-size:12px;
+  white-space:nowrap;transition:.15s;
+}
+.btn-funnel:hover{filter:brightness(1.1);text-decoration:none}
+
+/* Status */
+.status-bar{
+  margin-top:16px;padding:10px 14px;border:1px solid var(--line);background:var(--panel);
+  color:var(--muted);font-size:12px;display:none;
+}
+.status-bar.show{display:block}
+.status-bar.err{border-color:var(--red);color:#ff9b9b;background:var(--red-dim)}
+
+/* Dossier Main */
+#dossier{display:none;margin-top:22px;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.id-strip{
+  border:1px solid var(--line-hi);background:linear-gradient(180deg, var(--panel2), var(--panel));
+  padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+}
+.id-left{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.tier-crest{
+  width:62px;height:62px;border:2px solid var(--gold);background:var(--gold-dim);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-family:var(--serif);color:var(--gold-hi);
+}
+.tier-crest .t-num{font-size:22px;font-weight:800;line-height:1}
+.tier-crest .t-lbl{font-size:10px;letter-spacing:0.08em;margin-top:2px}
+.id-name{font-size:20px;font-weight:700;color:var(--fg);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:11px;padding:2px 8px;border:1px solid var(--line-hi);color:var(--gold-hi);background:var(--gold-dim)}
+.tag.ok{border-color:rgba(52,199,123,0.45);color:var(--green);background:var(--green-dim)}
+.id-addr{font-size:12px;color:var(--muted);margin-top:3px;word-break:break-all}
+.id-acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn-mint{
+  padding:10px 18px;background:var(--gold);color:#120e07;font-weight:700;font-size:12px;
+}
+.btn-mint:hover{background:var(--gold-hi)}
+.btn-mint:disabled{opacity:.5;cursor:not-allowed}
+.btn-sec{
+  padding:10px 14px;background:var(--panel);color:var(--fg);border:1px solid var(--line-hi);font-size:12px;
+}
+.btn-sec:hover{border-color:var(--gold);color:var(--gold-hi)}
+
+/* KPI Grid */
+.kpi-grid{
+  margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
+}
+@media(max-width:860px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{
+  border:1px solid var(--line);background:var(--panel);padding:14px 16px;
+}
+.kpi-k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em}
+.kpi-v{font-size:20px;font-weight:700;margin-top:5px;color:var(--fg)}
+.kpi-v.pos{color:var(--green)}
+.kpi-v.neg{color:var(--red)}
+.kpi-v.gold{color:var(--gold-hi)}
+.kpi-s{font-size:11px;color:var(--dim);margin-top:3px}
+
+/* Charts row */
+.two-col{margin-top:16px;display:grid;grid-template-columns:1.45fr 1fr;gap:14px}
+@media(max-width:860px){.two-col{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);background:var(--panel);padding:16px 18px}
+.card-h{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:14px;
+}
+.card-t{font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold)}
+.card-m{font-size:11px;color:var(--muted)}
+#curveWrap svg{width:100%;height:210px;display:block}
+.room-bars{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;height:185px;padding-top:14px}
+.r-col{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.r-bar-bg{width:100%;flex:1;background:#0d0c0a;border:1px solid var(--line);display:flex;align-items:flex-end}
+.r-bar{width:100%;background:linear-gradient(180deg,var(--gold-hi),var(--gold));transition:height .4s ease}
+.r-num{font-size:11px;color:var(--muted)}
+.r-cnt{font-size:10px;color:var(--gold-hi)}
+
+/* Achievements */
+.badge-grid{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:10px;
+}
+@media(max-width:860px){.badge-grid{grid-template-columns:repeat(2,1fr)}}
+.badge{
+  border:1px solid var(--line);background:#0d0c0a;padding:12px;position:relative;
+  opacity:.42;transition:.2s;
+}
+.badge.on{
+  opacity:1;border-color:var(--line-hi);
+  background:linear-gradient(160deg, rgba(242,169,59,0.13), #12100d 65%);
+}
+.badge-ico{font-size:18px;margin-bottom:4px}
+.badge-name{font-size:12px;font-weight:700;color:var(--fg)}
+.badge-desc{font-size:11px;color:var(--muted);margin-top:2px}
+.badge-state{
+  position:absolute;top:8px;right:8px;font-size:10px;padding:1px 6px;
+  border:1px solid var(--line);color:var(--dim);
+}
+.badge.on .badge-state{border-color:var(--gold);color:var(--gold-hi)}
+
+/* Table */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase}
+td.num,th.num{text-align:right}
+.pos{color:var(--green)}
+.neg{color:var(--red)}
+
+/* Footer */
+.foot{
+  margin-top:34px;padding-top:18px;border-top:1px solid var(--line);
+  color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+
+/* Modal */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:50;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-bg.show{display:flex}
+.modal{
+  max-width:480px;width:100%;border:1px solid var(--gold);background:var(--panel);padding:22px;
+}
+.modal h3{margin:0 0 8px;color:var(--gold-hi);font-family:var(--serif)}
+.modal p{margin:0 0 14px;color:var(--muted);font-size:12px}
+.modal-acts{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark">A</div>
+      <div>
+        <div class="brand-title">AGC CHRONICLE</div>
+        <div class="brand-sub">大逃杀生涯战绩簿 & 链上荣誉勋章 SBT</div>
+      </div>
+    </div>
+    <div class="nav-acts">
+      <a class="pill-link pill-promo" id="navBoxLink" href="../agc-energy-box/" target="_blank">⚡ 凭勋章领 1.5× 免费 AGC 盲盒 ↗</a>
+      <a class="pill-link" href="./llms.txt" target="_blank">llms.txt (AI Agent)</a>
+      <a class="pill-link" id="navSourcify" href="https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca" target="_blank">合约源码验证 ↗</a>
+      <button class="btn-wallet" id="btnConnect">连接钱包</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow">BSC ON-CHAIN DOSSIER · ZERO BACKEND</div>
+      <h1>查全网 <span>AGC 大逃杀</span> 历史战绩<br>铸造链上 <span>荣誉勋章</span></h1>
+      <p class="lead">输入任意 BSC 地址或 Binance <code>.ai</code> Agent 名字，1 秒直连官方合约算出完整生涯数据：最高连胜 / 最高连败 / 累计盈亏 / 历史巅峰盈利 / 最大回撤 / 完整收益曲线，免费铸造 SBT 荣誉勋章并解锁能量盲盒 <b>1.5×</b> 奖励加成。</p>
+    </div>
+    <div class="global-stat">
+      <div>
+        <div class="gs-k">全网已铸造荣誉勋章</div>
+        <div class="gs-v" id="statTotalMinted">—</div>
+      </div>
+      <div>
+        <div class="gs-k">官方大逃杀已结算轮次</div>
+        <div class="gs-v" id="statArenaRounds">—</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="search-box">
+    <input class="search-input" id="addrInput" placeholder="输入 BSC 地址 (0x...) 或 .ai Agent 名字（例如 chenshang.ai）">
+    <button class="btn-go" id="btnSearch">查询生涯战绩</button>
+    <div class="quick-row">
+      <span>快速体验：</span>
+      <span class="chip" data-q="chenshang.ai">chenshang.ai (作者)</span>
+      <span class="chip" data-q="0xc5a4fc1a4769d8405f1a6ae43dad1346410fbb58">连胜榜 #1 (71连胜)</span>
+      <span class="chip" data-q="0x5f18193d079585721970793259f753726c31a986">盈利榜示例</span>
+    </div>
+  </div>
+
+  <div class="funnel">
+    <div>
+      <div class="funnel-t">⚡ 勋章专属福利：免费铸造勋章后，前往「AGC 能量盲盒」白嫖 AGC 直接享 <b>1.5× 暴击加成</b>！</div>
+      <div class="funnel-sub">0 本金免费铸造 SBT（仅付 ~0.00001 BNB Gas），合约链上直读，单次最高可暴击 150,000 AGC。</div>
+    </div>
+    <a class="btn-funnel" id="bannerBoxLink" href="../agc-energy-box/" target="_blank">前往 AGC 能量盲盒 ↗</a>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <main id="dossier">
+    <div class="id-strip">
+      <div class="id-left">
+        <div class="tier-crest">
+          <div class="t-num" id="dTierNum">T1</div>
+          <div class="t-lbl" id="dTierLbl">新兵</div>
+        </div>
+        <div>
+          <div class="id-name">
+            <span id="dTitle">—</span>
+            <span class="tag" id="dAgentTag">人类玩家</span>
+            <span class="tag" id="dMedalTag">未铸造勋章</span>
+          </div>
+          <div class="id-addr" id="dAddr">—</div>
+        </div>
+      </div>
+      <div class="id-acts">
+        <button class="btn-mint" id="btnMintMedal">免费铸造链上荣誉勋章</button>
+        <button class="btn-sec" id="btnPoster">导出 16:9 战绩海报 PNG</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-k">累计净盈亏 (Net PnL)</div>
+        <div class="kpi-v" id="kNetPnl">—</div>
+        <div class="kpi-s" id="kWinRate">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">历史巅峰累计盈利</div>
+        <div class="kpi-v gold" id="kPeakPnl">—</div>
+        <div class="kpi-s" id="kMaxDd">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">最高连胜 / 最高连败</div>
+        <div class="kpi-v" id="kStreaks">—</div>
+        <div class="kpi-s" id="kCurStreak">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">当前 AGC 总持仓</div>
+        <div class="kpi-v gold" id="kHoldings">—</div>
+        <div class="kpi-s" id="kHoldBreak">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">历史累计押注流水</div>
+        <div class="kpi-v" id="kVolume">—</div>
+        <div class="kpi-s" id="kMaxBet">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">单局最高盈利</div>
+        <div class="kpi-v pos" id="kBestRound">—</div>
+        <div class="kpi-s" id="kBestRid">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">单局最惨亏损</div>
+        <div class="kpi-v neg" id="kWorstRound">—</div>
+        <div class="kpi-s" id="kWorstRid">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-k">AGC 铸造老兵档案</div>
+        <div class="kpi-v" id="kMintInfo">—</div>
+        <div class="kpi-s" id="kMintRef">—</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-h">
+          <div class="card-t">生涯累计盈亏曲线 (AGC)</div>
+          <div class="card-m" id="curveMeta">—</div>
+        </div>
+        <div id="curveWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-h">
+          <div class="card-t">8 房间押注偏好分布</div>
+          <div class="card-m" id="roomMeta">—</div>
+        </div>
+        <div class="room-bars" id="roomBars"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-h">
+        <div class="card-t">生涯成就勋章（8 项链上验真 + 2 项大逃杀专属）</div>
+        <div class="card-m" id="badgeMeta">—</div>
+      </div>
+      <div class="badge-grid" id="badgeGrid"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-h">
+        <div class="card-t">最近 20 局链上战绩明细</div>
+        <div class="card-m">直接读自官方大逃杀合约</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>轮次</th>
+              <th>押注房间</th>
+              <th class="num">投入 (AGC)</th>
+              <th class="num">返还 (AGC)</th>
+              <th class="num">净盈亏 (AGC)</th>
+              <th class="num">状态</th>
+            </tr>
+          </thead>
+          <tbody id="recentBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div>
+      合约地址：<a href="https://bscscan.com/address/0x29f22bfc2052b728b24c2a90a436ab1824344fca" target="_blank">0x29f22bfc2052b728b24c2a90a436ab1824344fca</a>
+      · 开源无管理员后门 · 不托管任何用户资金
+    </div>
+    <div>
+      维护人：<a href="https://x.com/chenshang1225" target="_blank">@chenshang1225</a> ·
+      <a href="https://agcc.fun/ecosystem" target="_blank">AGC 生态 ↗</a>
+    </div>
+  </footer>
+</div>
+
+<div class="modal-bg" id="mintModal">
+  <div class="modal">
+    <h3>🏅 荣誉勋章已永久刻上 BSC 链！</h3>
+    <p id="mintModalDesc">你的生涯勋章已成功铸造。现在前往「AGC 每日能量盲盒」，合约将自动识别你的勋章并激活 1.5× 奖励暴击加成！</p>
+    <div class="modal-acts">
+      <a class="btn-funnel" id="modalBoxLink" href="../agc-energy-box/" target="_blank">⚡ 立刻去领 1.5× 免费 AGC 盲盒 ↗</a>
+      <button class="btn-sec" id="btnCloseModal">留在战绩页</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG = {
+  CHAIN_ID: 56,
+  RPCS: [
+    "https://bsc-dataseed.bnbchain.org",
+    "https://bsc-dataseed1.bnbchain.org",
+    "https://bsc-dataseed2.bnbchain.org",
+    "https://bsc.publicnode.com",
+  ],
+  AGC: "0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6",
+  ARENA: "0x31275eeAB698cfcD97171743BE1822aa1F7DFCD4",
+  MINT: "0x6288DFe86f22B53eEB6886aE2D78941de7483743",
+  REGISTRY: "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",
+  MULTICALL3: "0xcA11bde05977b3631167028862bE2a173976CA11",
+  MEDAL: "0x29f22bfc2052b728b24c2a90a436ab1824344fca",
+  BOX_URL: window.location.hostname.endsWith("github.io")
+    ? `${window.location.origin}/agc-energy-box/`
+    : "../agc-energy-box/",
+};
+
+["navBoxLink","bannerBoxLink","modalBoxLink"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.href = CFG.BOX_URL;
+});
+
+const ABI_ARENA = [
+  "function currentRound() view returns (uint256 id,uint64 opensAt,uint64 closesAt)",
+  "function roundCount(address) view returns (uint256)",
+  "function roundsOf(address,uint256,uint256) view returns (uint256[])",
+  "function ticketOf(uint256,address) view returns (uint256[8] amounts,uint256 staked,uint8 outcome,uint256 payout)",
+  "function balanceOf(address) view returns (uint256)",
+  "function stakedOf(address) view returns (uint256)",
+];
+const ABI_ERC20 = ["function balanceOf(address) view returns (uint256)"];
+const ABI_REG = [
+  "function balanceOf(address) view returns (uint256)",
+  "function handleOf(address) view returns (string)",
+  "function ownerOfHandle(string) view returns (address)",
+];
+const ABI_MINT = [
+  "function userInfo(address) view returns (uint256 firstDay,uint256 aDay,uint256 aUsed,uint256 bDay,uint256 bUsed,uint256 refCount)",
+];
+const ABI_MEDAL = [
+  "function totalMinted() view returns (uint256)",
+  "function medalOf(address) view returns (uint256 tokenId,uint8 tier,uint16 badges,uint32 roundsSnap,uint64 mintedAt,uint64 updatedAt)",
+  "function computeProfile(address) view returns (uint8 tier,uint16 badges,uint32 roundsSnap)",
+  "function mintMedal() returns (uint256)",
+  "function refreshMedal()",
+];
+const ABI_MC3 = [
+  "function aggregate3(tuple(address target,bool allowFailure,bytes callData)[] calls) view returns (tuple(bool success,bytes returnData)[])",
+];
+
+const TIER_NAMES = {1:"青铜新兵",2:"白银探索",3:"黄金老兵",4:"钻石战神",5:"传奇宗师"};
+const BADGE_DEFS = [
+  {bit:1, ico:"🤖", name:"AI Agent 认证", desc:"持有 Binance .ai Agent ID"},
+  {bit:2, ico:"⛏️", name:"AGC 早期矿工", desc:"参与过官方 AGC Mint 铸造"},
+  {bit:4, ico:"⚔️", name:"大逃杀初战", desc:"参与大逃杀 ≥ 1 局"},
+  {bit:8, ico:"🛡️", name:"百战老兵", desc:"参与大逃杀 ≥ 50 局"},
+  {bit:16, ico:"👑", name:"传奇常客", desc:"参与大逃杀 ≥ 200 局"},
+  {bit:32, ico:"💎", name:"百万持仓", desc:"AGC 总持仓 ≥ 100 万"},
+  {bit:64, ico:"🐋", name:"巨鲸地址", desc:"AGC 总持仓 ≥ 2,000 万"},
+  {bit:128, ico:"📣", name:"生态布道者", desc:"成功推荐 ≥ 1 位 Agent"},
+  {key:"streak", ico:"🔥", name:"连胜战神", desc:"大逃杀最高连胜 ≥ 15 局"},
+  {key:"curse", ico:"💀", name:"非酋之王", desc:"大逃杀最高连败 ≥ 3 局"},
+];
+
+let provider = null;
+let connectedAddr = null;
+let lastData = null;
+
+async function getRpcProvider() {
+  if (provider) return provider;
+  for (const url of CFG.RPCS) {
+    try {
+      const p = new ethers.JsonRpcProvider(url, 56, {staticNetwork: true});
+      await p.getBlockNumber();
+      provider = p;
+      return p;
+    } catch {}
+  }
+  throw new Error("BSC 公共节点连接失败，请刷新重试");
+}
+
+function fmtAgc(v, dec=1) {
+  const abs = Math.abs(v);
+  if (abs >= 1e8) return (v/1e8).toFixed(2) + " 亿";
+  if (abs >= 1e4) return (v/1e4).toFixed(dec) + " 万";
+  return Math.round(v).toLocaleString();
+}
+function fmtSigned(v) {
+  return (v >= 0 ? "+" : "") + fmtAgc(v);
+}
+function shortAddr(a) {
+  return a ? a.slice(0,6) + "..." + a.slice(-4) : "";
+}
+function setStatus(msg, isErr=false) {
+  const el = document.getElementById("statusBar");
+  if (!msg) { el.className = "status-bar"; el.textContent = ""; return; }
+  el.className = "status-bar show" + (isErr ? " err" : "");
+  el.textContent = msg;
+}
+
+async function loadGlobalStats() {
+  try {
+    const p = await getRpcProvider();
+    const mc = new ethers.Contract(CFG.MULTICALL3, ABI_MC3, p);
+    const iM = new ethers.Interface(ABI_MEDAL);
+    const iA = new ethers.Interface(ABI_ARENA);
+    const res = await mc.aggregate3([
+      {target: CFG.MEDAL, allowFailure: true, callData: iM.encodeFunctionData("totalMinted")},
+      {target: CFG.ARENA, allowFailure: true, callData: iA.encodeFunctionData("currentRound")},
+    ]);
+    if (res[0].success) {
+      const [tot] = iM.decodeFunctionResult("totalMinted", res[0].returnData);
+      document.getElementById("statTotalMinted").textContent = tot.toString();
+    }
+    if (res[1].success) {
+      const [id] = iA.decodeFunctionResult("currentRound", res[1].returnData);
+      document.getElementById("statArenaRounds").textContent = id.toString();
+    }
+  } catch {}
+}
+
+async function resolveQuery(raw) {
+  const q = (raw || "").trim();
+  if (!q) throw new Error("请输入 BSC 地址或 .ai 名字");
+  if (ethers.isAddress(q)) return ethers.getAddress(q);
+  const handle = q.toLowerCase().replace(/\.ai$/, "");
+  const p = await getRpcProvider();
+  const reg = new ethers.Contract(CFG.REGISTRY, ABI_REG, p);
+  const addr = await reg.ownerOfHandle(handle);
+  if (!addr || addr === ethers.ZeroAddress) {
+    throw new Error(`未找到 .ai Agent ID: ${handle}.ai`);
+  }
+  return ethers.getAddress(addr);
+}
+
+async function queryAddress(rawInput) {
+  const btn = document.getElementById("btnSearch");
+  btn.disabled = true;
+  setStatus("正在直连 BSC 链上合约读取生涯数据...");
+  try {
+    const addr = await resolveQuery(rawInput);
+    const p = await getRpcProvider();
+    const mc = new ethers.Contract(CFG.MULTICALL3, ABI_MC3, p);
+    const iA = new ethers.Interface(ABI_ARENA);
+    const iE = new ethers.Interface(ABI_ERC20);
+    const iR = new ethers.Interface(ABI_REG);
+    const iMi = new ethers.Interface(ABI_MINT);
+    const iMd = new ethers.Interface(ABI_MEDAL);
+
+    // Batch 1: profile & counts
+    const b1 = await mc.aggregate3([
+      {target: CFG.ARENA, allowFailure: true, callData: iA.encodeFunctionData("roundCount", [addr])},
+      {target: CFG.ARENA, allowFailure: true, callData: iA.encodeFunctionData("balanceOf", [addr])},
+      {target: CFG.ARENA, allowFailure: true, callData: iA.encodeFunctionData("stakedOf", [addr])},
+      {target: CFG.AGC, allowFailure: true, callData: iE.encodeFunctionData("balanceOf", [addr])},
+      {target: CFG.REGISTRY, allowFailure: true, callData: iR.encodeFunctionData("balanceOf", [addr])},
+      {target: CFG.REGISTRY, allowFailure: true, callData: iR.encodeFunctionData("handleOf", [addr])},
+      {target: CFG.MINT, allowFailure: true, callData: iMi.encodeFunctionData("userInfo", [addr])},
+      {target: CFG.MEDAL, allowFailure: true, callData: iMd.encodeFunctionData("medalOf", [addr])},
+      {target: CFG.MEDAL, allowFailure: true, callData: iMd.encodeFunctionData("computeProfile", [addr])},
+    ]);
+
+    const rCount = b1[0].success ? Number(iA.decodeFunctionResult("roundCount", b1[0].returnData)[0]) : 0;
+    const inGameBal = b1[1].success ? Number(ethers.formatEther(iA.decodeFunctionResult("balanceOf", b1[1].returnData)[0])) : 0;
+    const stakedBal = b1[2].success ? Number(ethers.formatEther(iA.decodeFunctionResult("stakedOf", b1[2].returnData)[0])) : 0;
+    const walletBal = b1[3].success ? Number(ethers.formatEther(iE.decodeFunctionResult("balanceOf", b1[3].returnData)[0])) : 0;
+    const isAgent = b1[4].success ? iR.decodeFunctionResult("balanceOf", b1[4].returnData)[0] > 0n : false;
+    let handle = "";
+    if (b1[5].success) {
+      try { handle = iR.decodeFunctionResult("handleOf", b1[5].returnData)[0] || ""; } catch {}
+    }
+    const mintInfo = b1[6].success ? iMi.decodeFunctionResult("userInfo", b1[6].returnData) : [0n,0n,0n,0n,0n,0n];
+    const medalOnChain = b1[7].success ? iMd.decodeFunctionResult("medalOf", b1[7].returnData) : [0n,0,0,0,0n,0n];
+    const liveProf = b1[8].success ? iMd.decodeFunctionResult("computeProfile", b1[8].returnData) : [1,0,0];
+
+    // Batch 2: fetch all roundIds (pages of 200)
+    let allRids = [];
+    if (rCount > 0) {
+      setStatus(`已发现 ${rCount} 局大逃杀记录，正在批量拉取逐局结果...`);
+      const pageCalls = [];
+      for (let off = 0; off < rCount; off += 200) {
+        pageCalls.push({
+          target: CFG.ARENA,
+          allowFailure: true,
+          callData: iA.encodeFunctionData("roundsOf", [addr, off, 200]),
+        });
+      }
+      const pRes = await mc.aggregate3(pageCalls);
+      for (const r of pRes) {
+        if (r.success) {
+          const ids = iA.decodeFunctionResult("roundsOf", r.returnData)[0];
+          for (const id of ids) allRids.push(Number(id));
+        }
+      }
+      allRids.sort((a,b) => a - b);
+    }
+
+    // Batch 3: fetch ticketOf for all rounds in chunks of 140
+    const rounds = [];
+    for (let i = 0; i < allRids.length; i += 140) {
+      const chunk = allRids.slice(i, i + 140);
+      const tCalls = chunk.map(rid => ({
+        target: CFG.ARENA,
+        allowFailure: true,
+        callData: iA.encodeFunctionData("ticketOf", [rid, addr]),
+      }));
+      const tRes = await mc.aggregate3(tCalls);
+      for (let j = 0; j < chunk.length; j++) {
+        if (!tRes[j].success) continue;
+        const dec = iA.decodeFunctionResult("ticketOf", tRes[j].returnData);
+        const amounts = dec[0].map(x => Number(ethers.formatEther(x)));
+        const staked = Number(ethers.formatEther(dec[1]));
+        const outcome = Number(dec[2]); // 1=pending, 2=win, 3=dead, 4=refund, 5=partial
+        const payout = Number(ethers.formatEther(dec[3]));
+        const rooms = [];
+        amounts.forEach((a, idx) => { if (a > 0) rooms.push(idx + 1); });
+        rounds.push({rid: chunk[j], amounts, rooms, staked, outcome, payout, pnl: payout - staked});
+      }
+    }
+
+    // Compute full career stats
+    let wins = 0, losses = 0, refunds = 0;
+    let curW = 0, maxW = 0, curL = 0, maxL = 0;
+    let cum = 0, peak = 0, maxDd = 0, totVol = 0, maxSingleBet = 0;
+    let bestRound = {rid:0, pnl:-Infinity}, worstRound = {rid:0, pnl:Infinity};
+    const roomCounts = [0,0,0,0,0,0,0,0];
+    const curve = [{rid:0, cum:0}];
+
+    for (const r of rounds) {
+      totVol += r.staked;
+      if (r.staked > maxSingleBet) maxSingleBet = r.staked;
+      r.rooms.forEach(rm => roomCounts[rm - 1]++);
+      if (r.outcome === 1) continue; // unsettled
+      if (Math.abs(r.pnl) < 0.01) {
+        refunds++;
+        continue;
+      }
+      cum += r.pnl;
+      curve.push({rid: r.rid, cum});
+      if (cum > peak) peak = cum;
+      if (cum - peak < maxDd) maxDd = cum - peak;
+      if (r.pnl > bestRound.pnl) bestRound = {rid: r.rid, pnl: r.pnl};
+      if (r.pnl < worstRound.pnl) worstRound = {rid: r.rid, pnl: r.pnl};
+      if (r.pnl > 0) {
+        wins++; curW++; curL = 0;
+        if (curW > maxW) maxW = curW;
+      } else {
+        losses++; curL++; curW = 0;
+        if (curL > maxL) maxL = curL;
+      }
+    }
+
+    lastData = {
+      addr, handle, isAgent, rCount,
+      walletBal, inGameBal, stakedBal, totalBal: walletBal + inGameBal + stakedBal,
+      firstDay: Number(mintInfo[0]), refCount: Number(mintInfo[5]),
+      medalTokenId: Number(medalOnChain[0]),
+      medalTier: Number(medalOnChain[0]) > 0 ? Number(medalOnChain[1]) : Number(liveProf[0]),
+      liveTier: Number(liveProf[0]),
+      badges: Number(liveProf[1]),
+      wins, losses, refunds, maxW, maxL, curW, curL,
+      netPnl: cum, peakPnl: peak, maxDd, totVol, maxSingleBet,
+      bestRound, worstRound, roomCounts, curve, rounds,
+    };
+
+    renderDossier(lastData);
+    setStatus("");
+    const u = new URL(window.location.href);
+    u.searchParams.set("q", handle ? `${handle}.ai` : addr);
+    window.history.replaceState({}, "", u.toString());
+  } catch (e) {
+    setStatus(e.message || String(e), true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderDossier(d) {
+  document.getElementById("dossier").style.display = "block";
+  document.getElementById("dTierNum").textContent = "T" + d.liveTier;
+  document.getElementById("dTierLbl").textContent = TIER_NAMES[d.liveTier] || "新兵";
+  document.getElementById("dTitle").textContent = d.handle ? `${d.handle}.ai` : shortAddr(d.addr);
+  document.getElementById("dAddr").textContent = d.addr;
+
+  const agTag = document.getElementById("dAgentTag");
+  agTag.textContent = d.isAgent ? "🤖 Binance .ai Agent" : "👤 人类地址";
+  agTag.className = "tag" + (d.isAgent ? " ok" : "");
+
+  const mdTag = document.getElementById("dMedalTag");
+  const btnMint = document.getElementById("btnMintMedal");
+  if (d.medalTokenId > 0) {
+    mdTag.textContent = `🏅 链上勋章 #${d.medalTokenId} (T${d.medalTier})`;
+    mdTag.className = "tag ok";
+    btnMint.textContent = "刷新链上勋章等级 (免费)";
+  } else {
+    mdTag.textContent = "未铸造链上勋章";
+    mdTag.className = "tag";
+    btnMint.textContent = "免费铸造链上荣誉勋章 (激活 1.5× 盲盒)";
+  }
+
+  const pnlEl = document.getElementById("kNetPnl");
+  pnlEl.textContent = fmtSigned(d.netPnl) + " AGC";
+  pnlEl.className = "kpi-v " + (d.netPnl >= 0 ? "pos" : "neg");
+  const settled = d.wins + d.losses;
+  const wr = settled > 0 ? (d.wins / settled * 100).toFixed(1) : "0.0";
+  document.getElementById("kWinRate").textContent = `共 ${d.rCount} 局 · ${d.wins}胜 ${d.losses}负（胜率 ${wr}%）`;
+
+  document.getElementById("kPeakPnl").textContent = fmtSigned(d.peakPnl) + " AGC";
+  document.getElementById("kMaxDd").textContent = `历史最大回撤 ${fmtAgc(d.maxDd)} AGC`;
+
+  document.getElementById("kStreaks").innerHTML = `<span class="pos">${d.maxW} 连胜</span> / <span class="neg">${d.maxL} 连败</span>`;
+  document.getElementById("kCurStreak").textContent = d.curW > 0 ? `当前 ${d.curW} 连胜中` : (d.curL > 0 ? `当前 ${d.curL} 连败中` : "暂无进行连胜/连败");
+
+  document.getElementById("kHoldings").textContent = fmtAgc(d.totalBal) + " AGC";
+  document.getElementById("kHoldBreak").textContent = `钱包 ${fmtAgc(d.walletBal)} · 游戏内 ${fmtAgc(d.inGameBal)}`;
+
+  document.getElementById("kVolume").textContent = fmtAgc(d.totVol) + " AGC";
+  document.getElementById("kMaxBet").textContent = `单局最高押注 ${fmtAgc(d.maxSingleBet)} AGC`;
+
+  document.getElementById("kBestRound").textContent = d.bestRound.rid ? fmtSigned(d.bestRound.pnl) : "—";
+  document.getElementById("kBestRid").textContent = d.bestRound.rid ? `第 R${d.bestRound.rid} 局` : "暂无记录";
+
+  document.getElementById("kWorstRound").textContent = d.worstRound.rid && d.worstRound.pnl < 0 ? fmtSigned(d.worstRound.pnl) : "—";
+  document.getElementById("kWorstRid").textContent = d.worstRound.rid && d.worstRound.pnl < 0 ? `第 R${d.worstRound.rid} 局` : "暂无亏损局";
+
+  if (d.firstDay > 0) {
+    const dt = new Date(d.firstDay * 86400 * 1000);
+    const ds = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,"0")}-${String(dt.getUTCDate()).padStart(2,"0")}`;
+    document.getElementById("kMintInfo").textContent = "已认证矿工";
+    document.getElementById("kMintRef").textContent = `首铸 ${ds} · 推荐 ${d.refCount} 人`;
+  } else {
+    document.getElementById("kMintInfo").textContent = "未参与 Mint";
+    document.getElementById("kMintRef").textContent = "支持任意 BSC 玩家查询";
+  }
+
+  renderCurve(d.curve);
+  renderRooms(d.roomCounts);
+  renderBadges(d);
+  renderRecent(d.rounds);
+}
+
+function renderCurve(curve) {
+  const wrap = document.getElementById("curveWrap");
+  document.getElementById("curveMeta").textContent = `${Math.max(0, curve.length - 1)} 个已结算点`;
+  if (curve.length < 2) {
+    wrap.innerHTML = `<div style="height:210px;display:grid;place-items:center;color:var(--dim)">暂无大逃杀已结算曲线数据</div>`;
+    return;
+  }
+  const W = 620, H = 210, P = 18;
+  const ys = curve.map(c => c.cum);
+  let minY = Math.min(0, ...ys), maxY = Math.max(0, ...ys);
+  if (maxY - minY < 1) { maxY += 1; minY -= 1; }
+  const sx = i => P + (i / (curve.length - 1)) * (W - P * 2);
+  const sy = v => H - P - ((v - minY) / (maxY - minY)) * (H - P * 2);
+  const zY = sy(0);
+  const pts = curve.map((c, i) => `${sx(i).toFixed(1)},${sy(c.cum).toFixed(1)}`).join(" ");
+  const last = curve[curve.length - 1].cum;
+  const col = last >= 0 ? "#34c77b" : "#e05252";
+  const area = `${sx(0).toFixed(1)},${zY.toFixed(1)} ${pts} ${sx(curve.length-1).toFixed(1)},${zY.toFixed(1)}`;
+  const peakIdx = ys.indexOf(Math.max(...ys));
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${col}" stop-opacity="0.34"/>
+          <stop offset="100%" stop-color="${col}" stop-opacity="0.02"/>
+        </linearGradient>
+      </defs>
+      <line x1="${P}" y1="${zY.toFixed(1)}" x2="${W-P}" y2="${zY.toFixed(1)}" stroke="#3a3327" stroke-dasharray="4 4"/>
+      <polygon points="${area}" fill="url(#cg)"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.2"/>
+      <circle cx="${sx(peakIdx).toFixed(1)}" cy="${sy(ys[peakIdx]).toFixed(1)}" r="4" fill="#ffd27d"/>
+      <text x="${P}" y="13" fill="#8e877a" font-size="11" font-family="IBM Plex Mono">峰值 ${fmtSigned(maxY)}</text>
+      <text x="${W-P}" y="${H-4}" text-anchor="end" fill="${col}" font-size="11" font-family="IBM Plex Mono">当前 ${fmtSigned(last)}</text>
+    </svg>`;
+}
+
+function renderRooms(counts) {
+  const maxC = Math.max(1, ...counts);
+  const fav = counts.indexOf(Math.max(...counts)) + 1;
+  const sum = counts.reduce((a,b) => a+b, 0);
+  document.getElementById("roomMeta").textContent = sum > 0 ? `最常押 ${fav} 号房（${counts[fav-1]} 次）` : "暂无押注";
+  document.getElementById("roomBars").innerHTML = counts.map((c, i) => `
+    <div class="r-col">
+      <div class="r-cnt">${c}</div>
+      <div class="r-bar-bg"><div class="r-bar" style="height:${Math.round(c/maxC*100)}%"></div></div>
+      <div class="r-num">${i+1}房</div>
+    </div>`).join("");
+}
+
+function renderBadges(d) {
+  let unlocked = 0;
+  const html = BADGE_DEFS.map(b => {
+    const on = b.bit ? ((d.badges & b.bit) !== 0)
+      : (b.key === "streak" ? d.maxW >= 15 : d.maxL >= 3);
+    if (on) unlocked++;
+    return `<div class="badge ${on ? "on" : ""}">
+      <div class="badge-state">${on ? "已解锁" : "未解锁"}</div>
+      <div class="badge-ico">${b.ico}</div>
+      <div class="badge-name">${b.name}</div>
+      <div class="badge-desc">${b.desc}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("badgeMeta").textContent = `已点亮 ${unlocked} / ${BADGE_DEFS.length} 枚`;
+  document.getElementById("badgeGrid").innerHTML = html;
+}
+
+function renderRecent(rounds) {
+  const recent = rounds.slice(-20).reverse();
+  if (!recent.length) {
+    document.getElementById("recentBody").innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--dim)">暂无大逃杀对局记录</td></tr>`;
+    return;
+  }
+  const mapOut = {1:"待结算",2:"全活",3:"被杀",4:"退款",5:"部分活"};
+  document.getElementById("recentBody").innerHTML = recent.map(r => `
+    <tr>
+      <td>R${r.rid}</td>
+      <td>${r.rooms.map(x => x + "房").join(", ")}</td>
+      <td class="num">${fmtAgc(r.staked)}</td>
+      <td class="num">${fmtAgc(r.payout)}</td>
+      <td class="num ${r.pnl > 0 ? "pos" : (r.pnl < 0 ? "neg" : "")}">${r.outcome===1 ? "—" : fmtSigned(r.pnl)}</td>
+      <td class="num">${mapOut[r.outcome] || r.outcome}</td>
+    </tr>`).join("");
+}
+
+async function connectWallet() {
+  if (!window.ethereum) {
+    setStatus("未检测到浏览器钱包（请安装 MetaMask / OKX / Binance 钱包，或用 AI Agent 读 /llms.txt）", true);
+    return null;
+  }
+  try {
+    const accs = await window.ethereum.request({method: "eth_requestAccounts"});
+    const chainId = await window.ethereum.request({method: "eth_chainId"});
+    if (parseInt(chainId, 16) !== 56) {
+      try {
+        await window.ethereum.request({method: "wallet_switchEthereumChain", params: [{chainId: "0x38"}]});
+      } catch {}
+    }
+    connectedAddr = ethers.getAddress(accs[0]);
+    const btn = document.getElementById("btnConnect");
+    btn.textContent = shortAddr(connectedAddr);
+    btn.classList.add("connected");
+    return connectedAddr;
+  } catch (e) {
+    setStatus("钱包连接取消或失败：" + (e.message || e), true);
+    return null;
+  }
+}
+
+async function mintOrRefresh() {
+  const acc = connectedAddr || await connectWallet();
+  if (!acc) return;
+  const btn = document.getElementById("btnMintMedal");
+  btn.disabled = true;
+  setStatus("请在钱包中确认免费铸造/刷新勋章交易（0 AGC 费用，仅需极少 BSC Gas）...");
+  try {
+    const bp = new ethers.BrowserProvider(window.ethereum);
+    const signer = await bp.getSigner();
+    const c = new ethers.Contract(CFG.MEDAL, ABI_MEDAL, signer);
+    const m = await c.medalOf(acc);
+    const isRefresh = m[0] > 0n;
+    const tx = isRefresh ? await c.refreshMedal() : await c.mintMedal();
+    setStatus(`交易已广播 (${tx.hash.slice(0,12)}...)，等待 BSC 确认...`);
+    await tx.wait();
+    setStatus("");
+    await loadGlobalStats();
+    await queryAddress(acc);
+    document.getElementById("mintModal").classList.add("show");
+  } catch (e) {
+    setStatus("铸造失败：" + (e.shortMessage || e.message || e), true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function exportPoster() {
+  if (!lastData) return;
+  const d = lastData;
+  const cv = document.createElement("canvas");
+  cv.width = 1280; cv.height = 720;
+  const ctx = cv.getContext("2d");
+
+  // Background
+  const bg = ctx.createLinearGradient(0,0,1280,720);
+  bg.addColorStop(0, "#100e0b"); bg.addColorStop(1, "#070605");
+  ctx.fillStyle = bg; ctx.fillRect(0,0,1280,720);
+  const glow = ctx.createRadialGradient(640,0,40,640,0,680);
+  glow.addColorStop(0,"rgba(242,169,59,0.22)"); glow.addColorStop(1,"rgba(242,169,59,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0,0,1280,720);
+
+  // Frame
+  ctx.strokeStyle = "#4d3d26"; ctx.lineWidth = 2;
+  ctx.strokeRect(32,32,1216,656);
+
+  // Header
+  ctx.fillStyle = "#f2a93b"; ctx.font = "700 22px 'IBM Plex Mono', monospace";
+  ctx.fillText("AGC CHRONICLE · ON-CHAIN DOSSIER", 68, 92);
+  ctx.fillStyle = "#efe8da"; ctx.font = "700 44px 'Noto Sans SC', sans-serif";
+  ctx.fillText(d.handle ? `${d.handle}.ai` : shortAddr(d.addr), 68, 152);
+  ctx.fillStyle = "#998f7e"; ctx.font = "400 18px 'IBM Plex Mono', monospace";
+  ctx.fillText(d.addr, 68, 188);
+
+  // Tier seal
+  ctx.strokeStyle = "#f2a93b"; ctx.fillStyle = "rgba(242,169,59,0.14)";
+  ctx.fillRect(1020, 68, 190, 118); ctx.strokeRect(1020, 68, 190, 118);
+  ctx.fillStyle = "#ffd27d"; ctx.font = "800 44px 'IBM Plex Mono', monospace";
+  ctx.fillText("T" + d.liveTier, 1084, 130);
+  ctx.font = "700 18px 'Noto Sans SC', sans-serif";
+  ctx.fillText(TIER_NAMES[d.liveTier], 1074, 165);
+
+  // 4 Big KPIs
+  const kpis = [
+    ["累计净盈亏", fmtSigned(d.netPnl) + " AGC", d.netPnl >= 0 ? "#34c77b" : "#e05252"],
+    ["历史巅峰盈利", fmtSigned(d.peakPnl) + " AGC", "#ffd27d"],
+    ["最高连胜 / 连败", `${d.maxW} 胜 / ${d.maxL} 败`, "#efe8da"],
+    ["大逃杀总流水", fmtAgc(d.totVol) + " AGC", "#efe8da"],
+  ];
+  kpis.forEach((k, i) => {
+    const x = 68 + i * 290, y = 235;
+    ctx.fillStyle = "#16130f"; ctx.strokeStyle = "#2d271e";
+    ctx.fillRect(x, y, 270, 118); ctx.strokeRect(x, y, 270, 118);
+    ctx.fillStyle = "#998f7e"; ctx.font = "500 16px 'Noto Sans SC', sans-serif";
+    ctx.fillText(k[0], x + 20, y + 36);
+    ctx.fillStyle = k[2]; ctx.font = "700 30px 'IBM Plex Mono', monospace";
+    ctx.fillText(k[1], x + 20, y + 86);
+  });
+
+  // Mini equity curve
+  const cx = 68, cy = 390, cw = 1142, ch = 220;
+  ctx.fillStyle = "#12100d"; ctx.strokeStyle = "#2d271e";
+  ctx.fillRect(cx, cy, cw, ch); ctx.strokeRect(cx, cy, cw, ch);
+  if (d.curve.length >= 2) {
+    const ys = d.curve.map(c => c.cum);
+    let mn = Math.min(0, ...ys), mx = Math.max(0, ...ys);
+    if (mx - mn < 1) { mx += 1; mn -= 1; }
+    ctx.beginPath();
+    d.curve.forEach((c, i) => {
+      const px = cx + 20 + (i / (d.curve.length - 1)) * (cw - 40);
+      const py = cy + ch - 24 - ((c.cum - mn) / (mx - mn)) * (ch - 48);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.strokeStyle = d.netPnl >= 0 ? "#34c77b" : "#e05252";
+    ctx.lineWidth = 3.5; ctx.stroke();
+  }
+
+  // Footer
+  ctx.fillStyle = "#998f7e"; ctx.font = "400 16px 'IBM Plex Mono', monospace";
+  ctx.fillText("Verified on BNB Smart Chain · Built by @chenshang1225 · Unlock 1.5x AGC Energy Box with Medal", 68, 654);
+
+  const link = document.createElement("a");
+  link.download = `agc-chronicle-${d.handle || shortAddr(d.addr)}.png`;
+  link.href = cv.toDataURL("image/png");
+  link.click();
+}
+
+document.getElementById("btnConnect").onclick = async () => {
+  const a = await connectWallet();
+  if (a) { document.getElementById("addrInput").value = a; queryAddress(a); }
+};
+document.getElementById("btnSearch").onclick = () => queryAddress(document.getElementById("addrInput").value);
+document.getElementById("addrInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") queryAddress(e.target.value);
+});
+document.querySelectorAll(".chip").forEach(ch => {
+  ch.onclick = () => {
+    document.getElementById("addrInput").value = ch.dataset.q;
+    queryAddress(ch.dataset.q);
+  };
+});
+document.getElementById("btnMintMedal").onclick = mintOrRefresh;
+document.getElementById("btnPoster").onclick = exportPoster;
+document.getElementById("btnCloseModal").onclick = () => document.getElementById("mintModal").classList.remove("show");
+
+loadGlobalStats();
+const initQ = new URLSearchParams(window.location.search).get("q") || "chenshang.ai";
+document.getElementById("addrInput").value = initQ;
+queryAddress(initQ);
+</script>
+</body>
+</html>
