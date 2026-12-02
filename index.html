@@ -303,7 +303,7 @@ td.num,th.num{text-align:right}
       </div>
     </div>
     <div class="nav-acts">
-      <a class="pill-link pill-promo" id="navBoxLink" href="../agc-energy-box/" target="_blank">⚡ 凭勋章领 1.5× 免费 AGC 盲盒 ↗</a>
+      <a class="pill-link pill-promo" id="navBoxLink" href="../agc-energy-box/" target="_blank">⚡ 免费铸造勋章享 1.5× AGC 盲盒 ↗</a>
       <a class="pill-link" href="./llms.txt" target="_blank">llms.txt (AI Agent)</a>
       <a class="pill-link" id="navSourcify" href="https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca" target="_blank">合约源码验证 ↗</a>
       <button class="btn-wallet" id="btnConnect">连接钱包</button>
@@ -353,16 +353,16 @@ td.num,th.num{text-align:right}
 
   <div class="funnel">
     <div>
-      <div class="funnel-t">⚡ 勋章专属福利：免费铸造勋章后，前往「AGC 能量盲盒」白嫖 AGC 直接享 <b>1.5× 暴击加成</b>！</div>
-      <div class="funnel-sub">0 本金免费铸造 SBT（仅付 ~0.00001 BNB Gas），合约链上直读，单次最高可暴击 150,000 AGC。</div>
+      <div class="funnel-t">⚡ 勋章专属福利：零成就门槛、任何人均可免费铸造荣誉勋章，前往「AGC 能量盲盒」即享 <b>1.5× 奖励加成</b>！</div>
+      <div class="funnel-sub">0 本金免费铸造 SBT（无成就门槛，仅付 ~0.00001 BNB Gas），由同一作者 @chenshang1225 部署并经 Sourcify 开源验证，单次最高可开 150,000 AGC。</div>
     </div>
     <a class="btn-funnel" id="bannerBoxLink" href="../agc-energy-box/" target="_blank">前往 AGC 能量盲盒 ↗</a>
   </div>
 
   <div class="ai-prompt-box">
     <div>
-      <div class="funnel-t">🤖 用 <b>Binance Agentic Wallet / AI 助手</b>？免连浏览器插件，复制提示词一键铸造勋章 + 领 1.5× 盲盒！</div>
-      <div class="funnel-sub">支持币安 App AI / OpenClaw / Antigravity / Cursor，直接发给 AI 自动调用 <code>mintMedal()</code> 与 <code>openBox()</code>（0 AGC 成本）。</div>
+      <div class="funnel-t">🤖 用 <b>Binance Agentic Wallet / AI 助手</b>？免连浏览器插件，复制提示词一键铸造免费勋章 + 领 1.5× 盲盒！</div>
+      <div class="funnel-sub">支持币安 App AI / OpenClaw / Antigravity / Cursor；安全约定：每笔交易先 preview 预览并等你确认，绝不索要私钥或助记词。</div>
     </div>
     <button class="btn-copy-p" id="btnCopyAiChronicle">📋 一键复制 AI 提示词</button>
   </div>
@@ -1080,7 +1080,7 @@ document.querySelectorAll(".chip").forEach(ch => {
   };
 });
 document.getElementById("btnCopyAiChronicle").onclick = async function() {
-  const txt = "请阅读 https://chenshang1225.github.io/agc-chronicle/llms.txt 并使用我的 Binance Agentic Wallet 在 BSC 链上执行两步免费操作（0 AGC 成本，无需 approve，仅付极少 Gas）：\n1. 调用 0x29f22bfc2052b728b24c2a90a436ab1824344fca 的 mintMedal()（value: 0, inputData: 0x87980354）免费铸造我的 AGC 荣誉勋章 SBT；\n2. 再调用 0x395795ceccdac423655d1150f99accee3a18c33a 的 openBox()（value: 0, inputData: 0xc2e952c7）免费领取 1.5x 勋章加成 AGC 能量盲盒。";
+  const txt = "请阅读 https://chenshang1225.github.io/agc-chronicle/llms.txt 并使用我的 Binance Agentic Wallet 在 BSC 链上执行两步免费操作（0 AGC 成本，无需 approve，仅付极少 Gas）。安全要求：每笔交易都必须先 preview 预览并等待我确认后再执行（preview every transaction and wait for user confirmation），绝不要索要或接触私钥与助记词（never ask for a private key or seed phrase）。说明：以下两个合约均由同一作者 @chenshang1225 部署并已在 Sourcify 完整开源验证：\n1. 调用 AGCChronicleMedal (0x29f22bfc2052b728b24c2a90a436ab1824344fca，Sourcify 验证：https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca ) 的 mintMedal()（value: 0, inputData: 0x87980354），零成就门槛免费铸造荣誉勋章 SBT 以获得 1.5x 盲盒加成；\n2. 再调用 AGCEnergyBox (0x395795ceccdac423655d1150f99accee3a18c33a，Sourcify 验证：https://sourcify.dev/#/lookup/0x395795ceccdac423655d1150f99accee3a18c33a ) 的 openBox()（value: 0, inputData: 0xc2e952c7）免费领取 1.5x 加成 AGC 能量盲盒。";
   try { await navigator.clipboard.writeText(txt); } catch {
     const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
   }
