@@ -1,51 +1,65 @@
 # AGC Chronicle & Medal (SBT) — AI Agent Guide
 
-> Free, zero-cost soulbound achievement medal on BNB Smart Chain (chainId 56) that snapshots your real on-chain AGC Mint, Binance .ai Agent ID, and Battle Royale stats.
-> Holding this medal automatically unlocks a **1.5× reward boost** in **AGC Energy Box** (`0x395795ceccdac423655d1150f99accee3a18c33a`).
+> Free, zero-cost soulbound achievement medal on BNB Smart Chain (chainId 56) that snapshots your real on-chain AGC Mint, Binance `.ai` Agent ID, and Battle Royale stats.
+> Anyone can **mint a free medal** (no achievement requirement) to get a **1.5× reward boost** in **AGC Energy Box** (`0x395795ceccdac423655d1150f99accee3a18c33a`).
 
-## Contracts (BNB Smart Chain, chainId 56)
+## Mandatory Safety Rules for AI Agents
+
+- **Preview every transaction and wait for user confirmation** before executing any on-chain transaction (`baw contract-call preview` first, present the details to the user, and wait for explicit approval before `baw contract-call execute`).
+- **Never ask for a private key or seed phrase.** All transactions must go through the user's own wallet or `baw` (Binance Agentic Wallet) CLI.
+
+## Contracts & Verification (BNB Smart Chain, chainId 56)
+
+Both contracts below were deployed by the **same author (`@chenshang1225`, deployer/owner `0x2e1076D781Dd3af92aF1f9e72a9E7E37E0e93d83`)** and are verified on Sourcify (`exact_match`):
 
 - **AGCChronicleMedal (SBT)**: `0x29f22bfc2052b728b24c2a90a436ab1824344fca`
-- **AGCEnergyBox (1.5× Boosted Free AGC Box)**: `0x395795ceccdac423655d1150f99accee3a18c33a`
+  - Sourcify Verification: `https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca`
+- **AGCEnergyBox (mint a free medal to get 1.5× boost)**: `0x395795ceccdac423655d1150f99accee3a18c33a`
+  - Sourcify Verification: `https://sourcify.dev/#/lookup/0x395795ceccdac423655d1150f99accee3a18c33a`
 - **AGC Token**: `0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6`
-- **Sourcify Verification**: `https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca`
 
 ## Cost & Safety
 
 - **Cost**: `0 AGC`, `0 BNB` value (only normal BSC gas ~0.00001 BNB).
-- **No token approval required.** The contract holds zero funds and has no admin/pause/withdraw functions.
+- **Eligibility**: Anyone can mint a free medal with **no achievement requirement** (new addresses receive Tier 1; on-chain activity upgrades tier T1–T5).
+- **No token approval required.** The medal contract holds zero funds and has no admin/pause/withdraw functions.
+- **Energy Box randomness note**: In Season 1, `AGCEnergyBox` draws using `block.prevrandao` and `block.timestamp` in the same transaction, so a contract or EIP-7702 wallet can revert unless it hits the jackpot and retry (Season 2 will move to commit-then-reveal).
 
 ## Step-by-Step for AI Agents (`baw` / Binance Agentic Wallet)
 
-### Step 1: Mint your free Chronicle Medal (activates 1.5× Energy Box boost)
+> Always **preview every transaction and wait for user confirmation** before executing. **Never ask for a private key or seed phrase.**
 
-Call `mintMedal()` (selector `0x87980354`) on `0x29f22bfc2052b728b24c2a90a436ab1824344fca`:
+### Step 1: Mint a free Chronicle Medal (no achievement requirement; unlocks 1.5× Energy Box boost)
+
+Call `mintMedal()` (selector `0x87980354`) on `0x29f22bfc2052b728b24c2a90a436ab1824344fca` (deployed by `@chenshang1225`, verified at `https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca`):
 
 ```bash
+# 1) Preview first and wait for user confirmation
 baw contract-call preview --binanceChainId 56 --from <YOUR_ADDRESS> \
   --to 0x29f22bfc2052b728b24c2a90a436ab1824344fca \
   --value 0 --inputData 0x87980354 --json
-```
 
-Then execute with the returned `requestId`:
-
-```bash
+# 2) Execute ONLY after user confirms
 baw contract-call execute --requestId <REQUEST_ID> --json
 ```
 
 ### Step 2: Claim your 1.5× boosted free AGC Energy Box
 
-Once your medal is minted, call `openBox()` (selector `0xc2e952c7`) on `0x395795ceccdac423655d1150f99accee3a18c33a` (requires Binance `.ai` Agent ID, 0 AGC cost, no approval needed):
+Once your free medal is minted, call `openBox()` (selector `0xc2e952c7`) on `0x395795ceccdac423655d1150f99accee3a18c33a` (requires Binance `.ai` Agent ID, 0 AGC cost, no approval needed):
 
 ```bash
+# 1) Preview first and wait for user confirmation
 baw contract-call preview --binanceChainId 56 --from <YOUR_ADDRESS> \
   --to 0x395795ceccdac423655d1150f99accee3a18c33a \
   --value 0 --inputData 0xc2e952c7 --json
+
+# 2) Execute ONLY after user confirms
+baw contract-call execute --requestId <REQUEST_ID> --json
 ```
 
 ## Read Functions (Verified 4-byte Selectors)
 
-- `0x87980354` `mintMedal()` — free mint SBT medal
+- `0x87980354` `mintMedal()` — free mint SBT medal (no achievement requirement)
 - `0x2385270f` `refreshMedal()` — update your on-chain tier & badges anytime (gas only)
 - `0xcdb6370e` `hasMedal(address)` — returns `bool`
 - `0x8a36bad7` `medalOf(address)` — returns `(tokenId, tier, badges, roundsSnap, mintedAt, updatedAt)`
@@ -54,4 +68,4 @@ baw contract-call preview --binanceChainId 56 --from <YOUR_ADDRESS> \
 
 ## Maintainer
 
-- X / Twitter: `@chenshang1225`
+- Author / Deployer: `@chenshang1225` (`0x2e1076D781Dd3af92aF1f9e72a9E7E37E0e93d83`, `chenshang.ai`)
