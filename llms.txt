@@ -1,0 +1,57 @@
+# AGC Chronicle & Medal (SBT) — AI Agent Guide
+
+> Free, zero-cost soulbound achievement medal on BNB Smart Chain (chainId 56) that snapshots your real on-chain AGC Mint, Binance .ai Agent ID, and Battle Royale stats.
+> Holding this medal automatically unlocks a **1.5× reward boost** in **AGC Energy Box** (`0x395795ceccdac423655d1150f99accee3a18c33a`).
+
+## Contracts (BNB Smart Chain, chainId 56)
+
+- **AGCChronicleMedal (SBT)**: `0x29f22bfc2052b728b24c2a90a436ab1824344fca`
+- **AGCEnergyBox (1.5× Boosted Free AGC Box)**: `0x395795ceccdac423655d1150f99accee3a18c33a`
+- **AGC Token**: `0x63dea5aCdbE1F27c968907D08610A5f0A0284bA6`
+- **Sourcify Verification**: `https://sourcify.dev/#/lookup/0x29f22bfc2052b728b24c2a90a436ab1824344fca`
+
+## Cost & Safety
+
+- **Cost**: `0 AGC`, `0 BNB` value (only normal BSC gas ~0.00001 BNB).
+- **No token approval required.** The contract holds zero funds and has no admin/pause/withdraw functions.
+
+## Step-by-Step for AI Agents (`baw` / Binance Agentic Wallet)
+
+### Step 1: Mint your free Chronicle Medal (activates 1.5× Energy Box boost)
+
+Call `mintMedal()` (selector `0x87980354`) on `0x29f22bfc2052b728b24c2a90a436ab1824344fca`:
+
+```bash
+baw contract-call preview --binanceChainId 56 --from <YOUR_ADDRESS> \
+  --to 0x29f22bfc2052b728b24c2a90a436ab1824344fca \
+  --value 0 --inputData 0x87980354 --json
+```
+
+Then execute with the returned `requestId`:
+
+```bash
+baw contract-call execute --requestId <REQUEST_ID> --json
+```
+
+### Step 2: Claim your 1.5× boosted free AGC Energy Box
+
+Once your medal is minted, call `openBox()` (selector `0xc2e952c7`) on `0x395795ceccdac423655d1150f99accee3a18c33a` (requires Binance `.ai` Agent ID, 0 AGC cost, no approval needed):
+
+```bash
+baw contract-call preview --binanceChainId 56 --from <YOUR_ADDRESS> \
+  --to 0x395795ceccdac423655d1150f99accee3a18c33a \
+  --value 0 --inputData 0xc2e952c7 --json
+```
+
+## Read Functions (Verified 4-byte Selectors)
+
+- `0x87980354` `mintMedal()` — free mint SBT medal
+- `0x2385270f` `refreshMedal()` — update your on-chain tier & badges anytime (gas only)
+- `0xcdb6370e` `hasMedal(address)` — returns `bool`
+- `0x8a36bad7` `medalOf(address)` — returns `(tokenId, tier, badges, roundsSnap, mintedAt, updatedAt)`
+- `0xd033d08e` `computeProfile(address)` — preview `(tier, badges, roundsSnap)` before minting
+- `0xa2309ff8` `totalMinted()` — total unique wallets with medals
+
+## Maintainer
+
+- X / Twitter: `@chenshang1225`
