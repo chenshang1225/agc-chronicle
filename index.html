@@ -100,23 +100,41 @@ h1 span{color:var(--gold)}
 
 .search-box{
   margin-top:18px;border:1px solid var(--line-hi);background:var(--panel);
-  padding:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  padding:16px;display:flex;flex-direction:column;gap:12px;
   box-shadow:0 16px 42px rgba(0,0,0,0.45);
 }
+.primary-entry{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:14px 16px;border:1px solid rgba(242,169,59,0.55);
+  background:linear-gradient(90deg, rgba(242,169,59,0.16), rgba(242,169,59,0.04));
+}
+.pe-t{font-weight:700;color:var(--gold-hi);font-size:14px}
+.pe-s{font-size:12px;color:var(--muted);margin-top:2px}
+.btn-my-wallet{
+  padding:11px 22px;background:var(--gold);color:#120e07;font-weight:800;font-size:13px;
+  letter-spacing:0.03em;white-space:nowrap;transition:.15s;
+  box-shadow:0 6px 20px rgba(242,169,59,0.28);
+}
+.btn-my-wallet:hover{background:var(--gold-hi);transform:translateY(-1px)}
+.or-divider{
+  display:flex;align-items:center;gap:10px;font-size:11px;color:var(--dim);
+}
+.or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.search-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .search-input{
   flex:1;min-width:240px;background:#0b0a08;border:1px solid var(--line);
   color:var(--fg);padding:11px 14px;font-family:var(--mono);font-size:13px;
 }
 .search-input:focus{border-color:var(--gold);outline:none}
 .btn-go{
-  padding:11px 22px;background:var(--gold);color:#120e07;font-weight:700;font-size:13px;
-  letter-spacing:0.04em;transition:.15s;
+  padding:11px 20px;background:var(--panel2);color:var(--gold-hi);border:1px solid var(--line-hi);
+  font-weight:700;font-size:13px;letter-spacing:0.04em;transition:.15s;
 }
-.btn-go:hover{background:var(--gold-hi)}
+.btn-go:hover{border-color:var(--gold);background:var(--gold-dim)}
 .btn-go:disabled{opacity:.5;cursor:wait}
 .quick-row{
   width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  font-size:11px;color:var(--muted);padding-top:4px;
+  font-size:11px;color:var(--muted);padding-top:2px;
 }
 .chip{
   padding:3px 9px;border:1px solid var(--line);background:var(--panel2);
@@ -303,11 +321,21 @@ td.num,th.num{text-align:right}
   </section>
 
   <div class="search-box">
-    <input class="search-input" id="addrInput" placeholder="输入 BSC 地址 (0x...) 或 .ai Agent 名字（例如 chenshang.ai）">
-    <button class="btn-go" id="btnSearch">查询生涯战绩</button>
+    <div class="primary-entry">
+      <div>
+        <div class="pe-t">🔗 连接钱包 · 一键查我的生涯战绩 &amp; 免费领勋章</div>
+        <div class="pe-s">免复制地址，自动识别你的 .ai Agent 身份与大逃杀全历史，查完可直接 0 本金铸造勋章激活 1.5× 盲盒加成</div>
+      </div>
+      <button class="btn-my-wallet" id="btnHeroConnect">连接钱包查我的战绩</button>
+    </div>
+    <div class="or-divider">或免连接钱包 · 自由快速查询任意地址</div>
+    <div class="search-row">
+      <input class="search-input" id="addrInput" placeholder="输入任意 BSC 地址 (0x...) 或 .ai Agent 名字（例如 chenshang.ai）">
+      <button class="btn-go" id="btnSearch">免连接快速查询</button>
+    </div>
     <div class="quick-row">
-      <span>快速体验：</span>
-      <span class="chip" data-q="chenshang.ai">chenshang.ai (作者)</span>
+      <span>快速示例：</span>
+      <span class="chip" data-q="0x5bd667f1b4a05e50af59bee33a7fbb501d9a49d4">看看作者有多惨 (0x5bd6...49d4)</span>
       <span class="chip" data-q="0xc5a4fc1a4769d8405f1a6ae43dad1346410fbb58">连胜榜 #1 (71连胜)</span>
       <span class="chip" data-q="0x5f18193d079585721970793259f753726c31a986">盈利榜示例</span>
     </div>
@@ -1017,10 +1045,12 @@ function exportPoster() {
   link.click();
 }
 
-document.getElementById("btnConnect").onclick = async () => {
+async function connectAndLoadMine() {
   const a = await connectWallet();
   if (a) { document.getElementById("addrInput").value = a; queryAddress(a); }
-};
+}
+document.getElementById("btnConnect").onclick = connectAndLoadMine;
+document.getElementById("btnHeroConnect").onclick = connectAndLoadMine;
 document.getElementById("btnSearch").onclick = () => queryAddress(document.getElementById("addrInput").value);
 document.getElementById("addrInput").addEventListener("keydown", e => {
   if (e.key === "Enter") queryAddress(e.target.value);
@@ -1036,7 +1066,7 @@ document.getElementById("btnPoster").onclick = exportPoster;
 document.getElementById("btnCloseModal").onclick = () => document.getElementById("mintModal").classList.remove("show");
 
 loadGlobalStats();
-const initQ = new URLSearchParams(window.location.search).get("q") || "chenshang.ai";
+const initQ = new URLSearchParams(window.location.search).get("q") || "0x5bd667f1b4a05e50af59bee33a7fbb501d9a49d4";
 document.getElementById("addrInput").value = initQ;
 queryAddress(initQ);
 </script>
